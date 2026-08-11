@@ -1,0 +1,58 @@
+{
+    "modules": {
+        "dca": true,
+        "trading": true,
+        "opportunistic_buy": true
+    },
+    "dca_coins": [
+        { "symbol": "BTCUSDT", "interval_days": 7, "investment_usdt": 30 },
+        { "symbol": "ETHUSDT", "interval_days": 5, "investment_usdt": 25 },
+        { "symbol": "SOLUSDT", "interval_days": 3, "investment_usdt": 20 },
+        { "symbol": "BNBUSDT", "interval_days": 7, "investment_usdt": 15 },
+        { "symbol": "LINKUSDT", "interval_days": 5, "investment_usdt": 10 }
+    ],
+    "trading_coins": [
+        "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "LINKUSDT",
+        "TONUSDT", "RENDERUSDT", "NEARUSDT", "SUIUSDT", "DOGEUSDT",
+        "AVAXUSDT", "ADAUSDT", "MATICUSDT", "ARBUSDT", "OPUSDT"
+    ],
+    "trading_strategy": "supertrend",
+    "supertrend_params": {
+        "atr_period": 10,
+        "multiplier": 3.0
+    },
+    "triple_ma_params": {
+        "short_period": 9,
+        "mid_period": 21,
+        "long_period": 50
+    },
+    "ichimoku_params": {
+        "tenkan": 9,
+        "kijun": 26,
+        "senkou_b": 52
+    },
+    "dca_ichimoku_filter": true,
+    "trading_risk": {
+        "max_single_trade_pct": 1.5,
+        "max_open_positions": 5,
+        "trailing_stop_pct": 8.0,
+        "hard_stop_pct": -8.0,
+        "kelly_fraction": 0.25
+    },
+    "opportunistic_buy": {
+        "enabled": true,
+        "signal_type": "rsi_volume",
+        "max_single_buy_pct": 1.5,
+        "max_monthly_buy_pct": 8,
+        "cooldown_hours": 12,
+        "rsi_period": 14,
+        "rsi_oversold": 35,
+        "volume_surge_ratio": 2.0
+    },
+    "bot_settings": {
+        "scan_interval_seconds": 300,
+        "auto_bnb_enabled": true,
+        "auto_bnb_threshold": 0.05,
+        "auto_bnb_amount_usdt": 20
+    }
+}

@@ -1,0 +1,327 @@
+{
+  "dashboard": {
+    "title": "Smart Bot v11.0 - Trading Dashboard",
+    "tags": ["trading", "bot", "smartbot"],
+    "timezone": "utc",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Portfolio Equity",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_portfolio_equity_usdt",
+            "legendFormat": "Equity (USDT)",
+            "refId": "A"
+          },
+          {
+            "expr": "smartbot_portfolio_cash_usdt",
+            "legendFormat": "Cash (USDT)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [{"format": "currencyUSD"}, {"format": "short"}]
+      },
+      {
+        "id": 2,
+        "title": "Daily PnL %",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_portfolio_daily_pnl_pct",
+            "legendFormat": "Daily PnL %",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "percentunit"}, {"format": "short"}]
+      },
+      {
+        "id": 3,
+        "title": "Drawdown %",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_portfolio_drawdown_pct",
+            "legendFormat": "Drawdown %",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "percentunit"}, {"format": "short"}],
+        "thresholds": [
+          {"value": 10, "colorMode": "critical", "label": "Warning"},
+          {"value": 15, "colorMode": "critical", "label": "Critical"}
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Portfolio Heat",
+        "type": "gauge",
+        "gridPos": {"x": 12, "y": 8, "w": 6, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_portfolio_heat",
+            "legendFormat": "Heat",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 0.6, "color": "yellow"},
+                {"value": 0.8, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Open Positions by Strategy",
+        "type": "piechart",
+        "gridPos": {"x": 18, "y": 8, "w": 6, "h": 8},
+        "targets": [
+          {
+            "expr": "sum by (strategy) (smartbot_portfolio_positions)",
+            "legendFormat": "{{strategy}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Current Market Regime",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 16, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "smartbot_regime_current",
+            "legendFormat": "Regime",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {"type": "value", "options": {"0": {"text": "UNKNOWN", "color": "gray"}}},
+              {"type": "value", "options": {"1": {"text": "BEAR_TREND", "color": "red"}}},
+              {"type": "value", "options": {"2": {"text": "WEAK_TREND", "color": "orange"}}},
+              {"type": "value", "options": {"3": {"text": "SIDEWAYS_LOW_VOL", "color": "blue"}}},
+              {"type": "value", "options": {"4": {"text": "SIDEWAYS_HIGH_VOL", "color": "purple"}}},
+              {"type": "value", "options": {"5": {"text": "BULL_TREND", "color": "green"}}},
+              {"type": "value", "options": {"6": {"text": "HIGH_VOL", "color": "dark-red"}}},
+              {"type": "value", "options": {"7": {"text": "CRASH_RECOVERY", "color": "light-green"}}}
+            ]
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "Regime Confidence",
+        "type": "gauge",
+        "gridPos": {"x": 6, "y": 16, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "smartbot_regime_confidence",
+            "legendFormat": "Confidence",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1,
+            "unit": "percentunit"
+          }
+        }
+      },
+      {
+        "id": 8,
+        "title": "Circuit Breakers Status",
+        "type": "table",
+        "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_risk_circuit_breaker_active",
+            "legendFormat": "{{breaker_type}}",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {"type": "value", "options": {"0": {"text": "INACTIVE", "color": "green"}}},
+              {"type": "value", "options": {"1": {"text": "ACTIVE", "color": "red"}}}
+            ]
+          }
+        }
+      },
+      {
+        "id": 9,
+        "title": "Trades Rate (1h)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(smartbot_trades_total[1h])",
+            "legendFormat": "{{symbol}} - {{strategy}} - {{action}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Trade PnL Distribution",
+        "type": "heatmap",
+        "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(smartbot_trade_pnl_pct_bucket[1h])",
+            "legendFormat": "{{symbol}} - {{strategy}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Win Rate by Strategy",
+        "type": "bargauge",
+        "gridPos": {"x": 0, "y": 28, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum by (strategy, result) (rate(smartbot_trades_total[1h]))",
+            "legendFormat": "{{strategy}} - {{result}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "title": "API Latency (p95)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 28, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(smartbot_api_latency_seconds_bucket[5m]))",
+            "legendFormat": "{{endpoint}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "seconds"}, {"format": "short"}]
+      },
+      {
+        "id": 13,
+        "title": "API Errors Rate",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 36, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(smartbot_api_errors_total[5m])",
+            "legendFormat": "{{endpoint}} - {{error_type}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 14,
+        "title": "Bot Loop Duration (p95)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 36, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(smartbot_loop_duration_seconds_bucket[5m]))",
+            "legendFormat": "Loop Duration",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "seconds"}, {"format": "short"}]
+      },
+      {
+        "id": 15,
+        "title": "DCA Total Invested",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 44, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_dca_total_invested_usdt",
+            "legendFormat": "{{symbol}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "currencyUSD"}, {"format": "short"}]
+      },
+      {
+        "id": 16,
+        "title": "DCA Average Price",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 44, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_dca_avg_price",
+            "legendFormat": "{{symbol}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [{"format": "currencyUSD"}, {"format": "short"}]
+      },
+      {
+        "id": 17,
+        "title": "Optimizer Best Score",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 52, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "smartbot_optimizer_best_score",
+            "legendFormat": "{{study_name}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 18,
+        "title": "Shadow Tests Status",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 52, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum by (status) (rate(smartbot_shadow_tests_total[1h]))",
+            "legendFormat": "{{status}}",
+            "refId": "A"
+          }
+        ]
+      },
+      {
+        "id": 19,
+        "title": "Bot Uptime",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 52, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "smartbot_uptime_seconds",
+            "legendFormat": "Uptime",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      }
+    ],
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "refresh": "30s",
+    "version": 1
+  },
+  "overwrite": true
+}

@@ -1,0 +1,181 @@
+groups:
+  - name: smart_bot_alerts
+    interval: 30s
+    rules:
+      # Critical alerts
+      - alert: SmartBotDown
+        expr: up{job="smart_bot"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Smart Bot is down"
+          description: "Smart Bot has been down for more than 1 minute"
+
+      - alert: SmartBotCircuitBreakerActive
+        expr: smartbot_risk_circuit_breaker_active == 1
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Circuit breaker triggered: {{ $labels.breaker_type }}"
+          description: "Circuit breaker {{ $labels.breaker_type }} is active. Bot may have stopped trading."
+
+      - alert: SmartBotHighDrawdown
+        expr: smartbot_portfolio_drawdown_pct > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High drawdown: {{ $value }}%"
+          description: "Portfolio drawdown has exceeded 10% for 5 minutes"
+
+      - alert: SmartBotCriticalDrawdown
+        expr: smartbot_portfolio_drawdown_pct > 15
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CRITICAL drawdown: {{ $value }}%"
+          description: "Portfolio drawdown has exceeded 15% - emergency stop may trigger"
+
+      - alert: SmartBotPortfolioHeatHigh
+        expr: smartbot_portfolio_heat > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Portfolio heat critical: {{ $value | humanizePercentage }}"
+          description: "Portfolio heat has exceeded 80% - new positions blocked"
+
+      - alert: SmartBotLowCashReserve
+        expr: smartbot_portfolio_cash_usdt / smartbot_portfolio_equity_usdt < 0.15
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cash reserve: {{ $value | humanizePercentage }}"
+          description: "Cash reserve below 15% of equity"
+
+      # Performance alerts
+      - alert: SmartBotDailyLoss
+        expr: smartbot_portfolio_daily_pnl_pct < -2
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Daily loss limit approached: {{ $value }}%"
+          description: "Daily PnL is below -2%"
+
+      - alert: SmartBotWeeklyLoss
+        expr: (smartbot_portfolio_equity_usdt - smartbot_portfolio_equity_usdt offset 7d) / smartbot_portfolio_equity_usdt offset 7d * 100 < -5
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Weekly loss limit approached"
+          description: "Weekly PnL is below -5%"
+
+      # Trading alerts
+      - alert: SmartBotNoTrades
+        expr: rate(smartbot_trades_total[1h]) == 0
+        for: 4h
+        labels:
+          severity: info
+        annotations:
+          summary: "No trades in 4 hours"
+          description: "Bot hasn't executed any trades in 4 hours"
+
+      - alert: SmartBotHighErrorRate
+        expr: rate(smartbot_errors_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate: {{ $value }}/s"
+          description: "Bot error rate exceeds 0.1 errors/second"
+
+      - alert: SmartBotAPIErrors
+        expr: rate(smartbot_api_errors_total[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API error rate"
+          description: "Binance API error rate exceeds 5%"
+
+      - alert: SmartBotAPIHighLatency
+        expr: histogram_quantile(0.95, rate(smartbot_api_latency_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API latency: {{ $value }}s"
+          description: "95th percentile API latency exceeds 2 seconds"
+
+      # Regime alerts
+      - alert: SmartBotRegimeChange
+        expr: increase(smartbot_regime_changes_total[1h]) > 0
+        for: 0s
+        labels:
+          severity: info
+        annotations:
+          summary: "Regime changed: {{ $labels.from_regime }} -> {{ $labels.to_regime }}"
+          description: "Market regime has changed"
+
+      - alert: SmartBotBearRegime
+        expr: smartbot_regime_current == 1
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "Bear market regime active"
+          description: "Bot has been in BEAR_TREND regime for 1 hour - only DCA active"
+
+      # Optimizer alerts
+      - alert: SmartBotOptimizationFailed
+        expr: rate(smartbot_optimizer_trials_total{status="failed"}[1h]) > 5
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Optimization trials failing"
+          description: "More than 5 optimization trials failed in the last hour"
+
+      # Shadow test alerts
+      - alert: SmartBotShadowTestRejected
+        expr: rate(smartbot_shadow_tests_total{status="rejected"}[1h]) > 3
+        for: 0s
+        labels:
+          severity: info
+        annotations:
+          summary: "Shadow tests rejected"
+          description: "{{ $value }} shadow tests rejected in the last hour"
+
+      # System alerts
+      - alert: SmartBotHighLoopDuration
+        expr: histogram_quantile(0.95, rate(smartbot_loop_duration_seconds_bucket[5m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Main loop taking too long: {{ $value }}s"
+          description: "95th percentile loop duration exceeds 10 seconds"
+
+      - alert: SmartBotMemoryHigh
+        expr: (container_memory_usage_bytes / container_spec_memory_limit_bytes) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage: {{ $value | humanizePercentage }}"
+          description: "Container memory usage exceeds 90%"
+
+      - alert: SmartBotCPUHigh
+        expr: (rate(container_cpu_usage_seconds_total[5m]) / container_spec_cpu_quota / container_spec_cpu_period) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage: {{ $value | humanizePercentage }}"
+          description: "Container CPU usage exceeds 90%"

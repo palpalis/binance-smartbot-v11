@@ -1,0 +1,13 @@
+┌─────────────────┐     ┌─────────────────┐
+│   Docker        │     │   Host Makine   │
+│  Container      │     │                 │
+│  (trading_bot)  │     │  - .env         │
+│                 │◄────│  - config.json  │
+│  - main.py      │     │  - state.json   │
+│  - binance_...  │     │  - logs/        │
+│  - config.py    │     └────────┬────────┘
+└────────┬────────┘              │
+         │                       │
+         ▼                       ▼
+   Binance API            Terminal (sentinel)
+   (Canlı/Testnet)        Manuel kontrol

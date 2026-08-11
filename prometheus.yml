@@ -1,0 +1,51 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    bot: 'smart_bot_v11'
+    environment: '${BINANCE_ENV:-testnet}'
+
+scrape_configs:
+  # Smart Bot metrics
+  - job_name: 'smart_bot'
+    static_configs:
+      - targets: ['trading_bot:9091']
+        labels:
+          component: 'trading_bot'
+  
+  # Control server
+  - job_name: 'smart_bot_control'
+    static_configs:
+      - targets: ['trading_control:9091']
+        labels:
+          component: 'control_server'
+
+  # Redis
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Node exporter (if available)
+  - job_name: 'node'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+
+  # Loki
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+
+# Alerting rules
+rule_files:
+  - 'alerts/*.yml'
+
+# Alertmanager (optional)
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['alertmanager:9093']

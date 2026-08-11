@@ -1,0 +1,169 @@
+version: '3.8'
+
+services:
+  # Ana trading bot
+  trading_bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart_bot_v11
+    restart: unless-stopped
+    command: python main_v11.py
+    environment:
+      - BINANCE_ENV=${BINANCE_ENV:-testnet}
+      - BINANCE_TESTNET_API_KEY=${BINANCE_TESTNET_API_KEY}
+      - BINANCE_TESTNET_SECRET_KEY=${BINANCE_TESTNET_SECRET_KEY}
+      - BINANCE_LIVE_API_KEY=${BINANCE_LIVE_API_KEY}
+      - BINANCE_LIVE_SECRET_KEY=${BINANCE_LIVE_SECRET_KEY}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+      - PYTHONUNBUFFERED=1
+    image: v11-trading_bot:latest
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./state.json:/app/state.json
+      - ./risk_state.json:/app/risk_state.json
+      - socket_volume:/tmp  # Unix socket için shared volume
+    depends_on:
+      - redis
+    networks:
+      - bot_network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  # Kontrol sunucusu (Unix socket)
+  trading_control:
+    image: v11-trading_control:latest
+    container_name: smart_bot_control
+    restart: unless-stopped
+    command: python control_server.py
+    volumes:
+      - ./state.json:/app/state.json
+      - ./risk_state.json:/app/risk_state.json
+      - socket_volume:/tmp  # Unix socket için shared volume
+    networks:
+      - bot_network
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.1'
+
+  # Redis (caching, pub/sub)
+  redis:
+    image: redis:7-alpine
+    container_name: smart_bot_redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - bot_network
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.2'
+
+  # Prometheus (metrics)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: smart_bot_prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    ports:
+      - "9090:9090"
+    networks:
+      - bot_network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.2'
+
+  # Grafana (dashboard)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: smart_bot_grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - bot_network
+    depends_on:
+      - prometheus
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.1'
+
+  # Log aggregation (Loki)
+  loki:
+    image: grafana/loki:latest
+    container_name: smart_bot_loki
+    restart: unless-stopped
+    volumes:
+      - ./loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+      - bot_network
+
+  # Promtail (log shipper)
+  promtail:
+    image: grafana/promtail:latest
+    container_name: smart_bot_promtail
+    restart: unless-stopped
+    volumes:
+      - ./logs:/var/log/bot:ro
+      - ./promtail-config.yml:/etc/promtail/config.yml:ro
+    networks:
+      - bot_network
+    depends_on:
+      - loki
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+  socket_volume:  # Unix socket için shared volume
+
+networks:
+  bot_network:
+    driver: bridge
